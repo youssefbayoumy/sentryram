@@ -17,6 +17,14 @@ from collections import defaultdict
 # Cross-platform color support
 if platform.system() == "Windows":
     os.system("color")  # Enable ANSI escape codes on Windows
+    # Fix for UnicodeEncodeError on Windows terminal
+    if sys.stdout.encoding != 'utf-8':
+        try:
+            sys.stdout.reconfigure(encoding='utf-8')
+        except AttributeError:
+            # Fallback for older Python versions
+            import io
+            sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
 # ANSI Color Codes
 class Colors:
@@ -633,7 +641,7 @@ class RAMSentry:
         
         # Header
         print(f"\n{Colors.CYAN}{Colors.BOLD}{'='*80}{Colors.RESET}")
-        print(f"{Colors.CYAN}{Colors.BOLD}🛡️  SENTRYRAM 2.0 - Smart Detection Engine{Colors.RESET}")
+        print(f"{Colors.CYAN}{Colors.BOLD}🛡️  SENTRY RAM 2.0 - Smart Detection Engine{Colors.RESET}")
         print(f"{Colors.CYAN}{Colors.BOLD}{'='*80}{Colors.RESET}\n")
         
         # Timestamp
@@ -776,19 +784,26 @@ def main():
     """Entry point for SentryRAM 2.0"""
     print(f"""
 {Colors.CYAN}{Colors.BOLD}
-╔═══════════════════════════════════════════════════════════════════════════╗
-║                                                                           ║
-║   ███████╗███████╗███╗   ██╗████████╗██████╗ ██╗   ██╗██████╗  █████╗   ║
-║   ██╔════╝██╔════╝████╗  ██║╚══██╔══╝██╔══██╗╚██╗ ██╔╝██╔══██╗██╔══██╗  ║
-║   ███████╗█████╗  ██╔██╗ ██║   ██║   ██████╔╝ ╚████╔╝ ██████╔╝███████║  ║
-║   ╚════██║██╔══╝  ██║╚██╗██║   ██║   ██╔══██╗  ╚██╔╝  ██╔══██╗██╔══██║  ║
-║   ███████║███████╗██║ ╚████║   ██║   ██║  ██║   ██║   ██║  ██║██║  ██║  ║
-║   ╚══════╝╚══════╝╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝  ║
-║                                                                           ║
-║             Version 2.0 - Smart Detection Engine                         ║
-║             Reduced False Positives · Context-Aware Analysis             ║
-║                                                                           ║
-╚═══════════════════════════════════════════════════════════════════════════╝
+╔═════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                 ║
+║    ____  _____ _   _ _____ ______   __  ____      _      __  __             ║
+║   / ___|| ____| \ | |_   _|  _ \ \ / / |  _ \    / \    |  \/  |            ║
+║   \___ \|  _| |  \| | | | | |_) \ V /  | |_) |  / _ \   | |\/| |            ║
+║    ___) | |___| |\  | | | |  _ < | |   |  _ <  / ___ \  | |  | |            ║
+║   |____/|_____|_| \_| |_| |_| \_\|_|   |_| \_\/_/   \_\ |_|  |_|            ║
+║                                                                                 ║
+║                Version 2.0 - Smart Detection Engine                             ║
+║                Reduced False Positives · Context-Aware Analysis                 ║
+║                                                                                 ║
+╠═════════════════════════════════════════════════════════════════════════════════╣
+║                                                                                 ║
+║   By:                                                                           ║
+║   youssef ossama zakaria bayoumy-320220006                                      ║
+║   Abdelrahmen Ayman Zakaria- 320220018                                          ║
+║   Marwan Hamdy Mohyeldin- 320220173                                             ║
+║   Abdelrahmen Mohamed Fayez ELkady-320220085                                    ║
+║                                                                                 ║
+╚═════════════════════════════════════════════════════════════════════════════════╝
 {Colors.RESET}
     """)
     
