@@ -1,8 +1,9 @@
 """
-SentryRAM 2.0 - Smart Detection Engine with Context-Aware Analysis
+SentryRAM 3.0 - Adaptive Detection Engine with AI-Powered Anomaly Scoring
 Author: Senior Endpoint Security Architect
-Description: Production-grade RAM analyzer with intelligent whitelisting and reduced false positives
-Version: 2.0.0
+Description: Production-grade RAM analyzer with an unsupervised Isolation Forest model
+             that learns per-host baselines and scores every process at runtime.
+Version: 3.0.0
 """
 
 import psutil
@@ -13,6 +14,16 @@ import platform
 import math
 from datetime import datetime
 from collections import defaultdict
+
+# AI / ML dependencies (scikit-learn + numpy + joblib)
+try:
+    import numpy as np
+    from sklearn.ensemble import IsolationForest
+    from sklearn.preprocessing import StandardScaler
+    import joblib
+    AI_AVAILABLE = True
+except ImportError:
+    AI_AVAILABLE = False
 
 # Cross-platform color support
 if platform.system() == "Windows":
@@ -40,6 +51,186 @@ class Colors:
     UNDERLINE = "\033[4m"
 
 
+# =============================================================================
+# AI ANOMALY DETECTOR
+# =============================================================================
+
+class AnomalyDetector:
+    """
+    Lightweight, unsupervised anomaly detector based on Isolation Forest.
+
+    Lifecycle
+    ---------
+    1. LEARNING phase  – collects process feature vectors for WARMUP_SECONDS
+       without flagging anything.  Needs at least WARMUP_SAMPLES vectors.
+    2. ACTIVE phase    – scores every process per scan.  Scores ≥ THRESHOLD
+       are injected into the existing threat_indicators list.
+    3. RETRAINING      – every RETRAIN_INTERVAL seconds the model re-fits on
+       the rolling HISTORY_MAX-sample window so it adapts to workload changes.
+    4. PERSISTENCE     – model is saved to MODEL_PATH on fit so subsequent
+       launches skip the warm-up phase.
+    """
+
+    MODEL_PATH       = "sentry_model.pkl"
+    WARMUP_SAMPLES   = 300    # Minimum observations before first fit (~3 full scan cycles)
+    WARMUP_SECONDS   = 60     # Minimum elapsed time before first fit
+    RETRAIN_INTERVAL = 1800   # Seconds between periodic re-fits (30 min)
+    HISTORY_MAX      = 500    # Rolling window size
+    THRESHOLD        = 0.60   # Anomaly score above this triggers an indicator
+
+    # Feature names (for documentation / future explainability)
+    FEATURE_NAMES = [
+        "cpu_percent", "memory_mb", "runtime_hours",
+        "name_entropy", "is_temp_path", "has_suspicious_port",
+        "open_connections",
+    ]
+
+    def __init__(self):
+        self.model        = None
+        self.scaler       = StandardScaler() if AI_AVAILABLE else None
+        self.history      = []           # list of feature vectors (lists)
+        self.is_ready     = False        # True after at least one successful fit
+        self.start_time   = time.time()
+        self.last_retrain = 0.0
+        self._load_model()
+
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+
+    def extract_features(self, proc_data: dict, open_conn_count: int) -> list:
+        """
+        Build a numeric feature vector from a proc_data dict.
+
+        All inputs are already computed by existing RAMSentry methods so
+        this function is purely a projection – no extra I/O.
+
+        Args:
+            proc_data: Dictionary produced inside scan_processes().
+            open_conn_count: Number of open inet connections for the process.
+
+        Returns:
+            list of 7 floats.
+        """
+        return [
+            float(proc_data.get("cpu_percent", 0.0)),
+            float(proc_data.get("memory_mb", 0.0)),
+            min(float(proc_data.get("runtime_hours", 0.0)), 720.0),  # cap at 30 days
+            float(proc_data.get("name_entropy", 0.0)),
+            1.0 if proc_data.get("is_temp_path", False) else 0.0,
+            1.0 if proc_data.get("has_suspicious_port", False) else 0.0,
+            float(open_conn_count),
+        ]
+
+    def observe(self, features: list):
+        """
+        Add a feature vector to the rolling history buffer.
+
+        Args:
+            features: List of floats returned by extract_features().
+        """
+        self.history.append(features)
+        if len(self.history) > self.HISTORY_MAX:
+            self.history.pop(0)
+
+    def should_fit(self) -> bool:
+        """
+        Returns True when a (re-)training run is warranted.
+        """
+        if not AI_AVAILABLE:
+            return False
+        elapsed      = time.time() - self.start_time
+        enough_time  = elapsed >= self.WARMUP_SECONDS
+        enough_data  = len(self.history) >= self.WARMUP_SAMPLES
+        retrain_due  = (time.time() - self.last_retrain) >= self.RETRAIN_INTERVAL
+        return enough_data and enough_time and (not self.is_ready or retrain_due)
+
+    def fit(self):
+        """
+        Train (or retrain) the Isolation Forest on current history.
+        Saves the model to MODEL_PATH afterwards.
+        """
+        if not AI_AVAILABLE or len(self.history) < self.WARMUP_SAMPLES:
+            return
+
+        X = np.array(self.history, dtype=np.float64)
+        self.scaler.fit(X)
+        X_scaled = self.scaler.transform(X)
+
+        self.model = IsolationForest(
+            n_estimators=100,
+            contamination=0.05,   # expect ~5% anomalous observations
+            random_state=42,
+            n_jobs=1,
+        )
+        self.model.fit(X_scaled)
+        self.is_ready     = True
+        self.last_retrain = time.time()
+        self._save_model()
+
+    def score(self, features: list) -> float:
+        """
+        Return an anomaly score in [0.0, 1.0].
+
+        0.0 = perfectly normal, 1.0 = maximally anomalous.
+        Returns 0.0 if the model is not yet ready.
+
+        Args:
+            features: List of floats returned by extract_features().
+
+        Returns:
+            float anomaly score.
+        """
+        if not self.is_ready or not AI_AVAILABLE:
+            return 0.0
+        try:
+            X        = np.array([features], dtype=np.float64)
+            X_scaled = self.scaler.transform(X)
+            # score_samples returns a negative value:
+            #   lower  → more anomalous  (roughly in [-0.5, 0.5])
+            raw = self.model.score_samples(X_scaled)[0]
+            # Map to [0, 1]: 0.5 - raw keeps the direction intuitive
+            return float(max(0.0, min(1.0, 0.5 - raw)))
+        except Exception:
+            return 0.0
+
+    def status_str(self) -> str:
+        """
+        Human-readable status for the dashboard header.
+        """
+        if not AI_AVAILABLE:
+            return "🤖 AI:DISABLED (install scikit-learn)"
+        if not self.is_ready:
+            elapsed  = int(time.time() - self.start_time)
+            remaining = max(0, self.WARMUP_SECONDS - elapsed)
+            return f"🤖 AI:LEARNING ({remaining}s remaining)"
+        samples = len(self.history)
+        return f"🤖 AI:ACTIVE ({samples} samples)"
+
+    # ------------------------------------------------------------------
+    # Internal helpers
+    # ------------------------------------------------------------------
+
+    def _save_model(self):
+        try:
+            joblib.dump({"model": self.model, "scaler": self.scaler}, self.MODEL_PATH)
+        except Exception:
+            pass  # Non-fatal – just won't persist across restarts
+
+    def _load_model(self):
+        if not AI_AVAILABLE:
+            return
+        if os.path.exists(self.MODEL_PATH):
+            try:
+                data         = joblib.load(self.MODEL_PATH)
+                self.model   = data["model"]
+                self.scaler  = data["scaler"]
+                self.is_ready = True
+            except Exception:
+                pass  # Corrupt or incompatible save – start fresh
+
+
+# =============================================================================
 class RAMSentry:
     """
     Production-grade RAM analyzer with smart detection engine.
@@ -105,7 +296,7 @@ class RAMSentry:
     ]
     
     def __init__(self):
-        """Initialize the SentryRAM 2.0 engine"""
+        """Initialize the SentryRAM 3.0 engine"""
         self.os_type = platform.system()
         self.suspicious_processes = []
         self.info_processes = []  # Installers, low-severity alerts
@@ -114,6 +305,7 @@ class RAMSentry:
         self.status = "CLEAN"
         self.critical_threats = 0
         self.total_ram_gb = psutil.virtual_memory().total / (1024**3)
+        self.ai = AnomalyDetector()  # AI anomaly scoring engine
         
     def normalize_path(self, path):
         """
@@ -479,6 +671,18 @@ class RAMSentry:
                 create_time = pinfo.get('create_time', time.time())
                 runtime_hours = (time.time() - create_time) / 3600
                 
+                # Pre-compute feature flags reused by both rule engine and AI layer
+                name_entropy      = self.calculate_entropy(os.path.splitext(name)[0].lower())
+                is_temp_path_flag = self.is_running_from_temp(exe_path)
+                susp_conns        = self.check_network_connections(proc)
+                has_susp_port_flag = bool(susp_conns)
+
+                # Open connection count for AI feature vector
+                try:
+                    open_conn_count = len(proc.connections(kind='inet'))
+                except (psutil.AccessDenied, psutil.NoSuchProcess):
+                    open_conn_count = 0
+
                 # Store process data
                 proc_data = {
                     'pid': pid,
@@ -487,9 +691,18 @@ class RAMSentry:
                     'memory_mb': memory_mb,
                     'runtime_hours': runtime_hours,
                     'exe_path': exe_path,
-                    'status': pinfo.get('status', 'unknown')
+                    'status': pinfo.get('status', 'unknown'),
+                    # Pre-computed flags for AI feature extraction
+                    'name_entropy': name_entropy,
+                    'is_temp_path': is_temp_path_flag,
+                    'has_suspicious_port': has_susp_port_flag,
                 }
                 processes.append(proc_data)
+
+                # Feed every process observation to the AI model regardless of
+                # whether it gets flagged – this builds the normal baseline.
+                ai_features = self.ai.extract_features(proc_data, open_conn_count)
+                self.ai.observe(ai_features)
                 
                 # ===== SMART DETECTION ENGINE v2.0 =====
                 
@@ -535,7 +748,8 @@ class RAMSentry:
                     severity = "High"
                 
                 # STEP 5: TEMP DIRECTORY EXECUTION (only if not installer)
-                if self.is_running_from_temp(exe_path):
+                # Re-use pre-computed flag to avoid a second filesystem check
+                if is_temp_path_flag:
                     threat_indicators.append(f"Running from temp directory: {exe_path}")
                     severity = "High"
                 
@@ -546,13 +760,27 @@ class RAMSentry:
                     severity = "High"
                 
                 # STEP 7: NETWORK ANOMALY DETECTION
-                suspicious_conns = self.check_network_connections(proc)
-                if suspicious_conns:
-                    for conn in suspicious_conns:
+                # Re-use pre-computed susp_conns to avoid a second syscall
+                if susp_conns:
+                    for conn in susp_conns:
                         threat_indicators.append(
                             f"Listening on suspicious port {conn['port']} ({conn['address']})"
                         )
                     severity = "Critical"
+
+                # STEP 8: AI ANOMALY SCORING
+                # The model scores every non-whitelisted process against the
+                # per-host behavioral baseline it learned during warm-up.
+                if self.ai.is_ready:
+                    anomaly_score = self.ai.score(ai_features)
+                    if anomaly_score >= self.ai.THRESHOLD:
+                        threat_indicators.append(
+                            f"AI anomaly score: {anomaly_score:.2f}/1.00 "
+                            f"(deviation from learned baseline)"
+                        )
+                        # Escalate severity only if no higher level already set
+                        if severity not in ("Critical",):
+                            severity = "High"
                 
                 # If any threats detected, add to suspicious list
                 if threat_indicators:
@@ -641,12 +869,15 @@ class RAMSentry:
         
         # Header
         print(f"\n{Colors.CYAN}{Colors.BOLD}{'='*80}{Colors.RESET}")
-        print(f"{Colors.CYAN}{Colors.BOLD}🛡️  SENTRY RAM 2.0 - Smart Detection Engine{Colors.RESET}")
+        print(f"{Colors.CYAN}{Colors.BOLD}🛡️  SENTRY RAM 3.0 - Adaptive Detection Engine{Colors.RESET}")
         print(f"{Colors.CYAN}{Colors.BOLD}{'='*80}{Colors.RESET}\n")
         
         # Timestamp
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        print(f"{Colors.WHITE}🕐 {timestamp} | 💻 {self.os_type} | 📊 Processes: {len(processes)}{Colors.RESET}\n")
+        print(
+            f"{Colors.WHITE}🕐 {timestamp} | 💻 {self.os_type} "
+            f"| 📊 Processes: {len(processes)} | {self.ai.status_str()}{Colors.RESET}\n"
+        )
         
         # RAM Health Section
         print(f"{Colors.BLUE}{Colors.BOLD}📊 RAM HEALTH METRICS{Colors.RESET}")
@@ -730,7 +961,12 @@ class RAMSentry:
                 self.suspicious_processes = []
                 self.info_processes = []
                 self.memory_leaks = []
-                
+
+                # ── AI: trigger warm-up fit or periodic retraining ──────────
+                if self.ai.should_fit():
+                    self.ai.fit()
+                # ─────────────────────────────────────────────────────────────
+
                 # Get RAM metrics
                 ram_metrics = self.get_ram_metrics()
                 
@@ -781,8 +1017,8 @@ class RAMSentry:
 
 
 def main():
-    """Entry point for SentryRAM 2.0"""
-    print(f"""
+    """Entry point for SentryRAM 3.0"""
+    print(rf"""
 {Colors.CYAN}{Colors.BOLD}
 ╔═════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                 ║
@@ -792,8 +1028,8 @@ def main():
 ║    ___) | |___| |\  | | | |  _ < | |   |  _ <  / ___ \  | |  | |            ║
 ║   |____/|_____|_| \_| |_| |_| \_\|_|   |_| \_\/_/   \_\ |_|  |_|            ║
 ║                                                                                 ║
-║                Version 2.0 - Smart Detection Engine                             ║
-║                Reduced False Positives · Context-Aware Analysis                 ║
+║                Version 3.0 - Adaptive Detection Engine                          ║
+║                Isolation Forest AI · Per-Host Baseline Learning                 ║
 ║                                                                                 ║
 ╠═════════════════════════════════════════════════════════════════════════════════╣
 ║                                                                                 ║
