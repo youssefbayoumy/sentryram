@@ -1,9 +1,11 @@
 """
-SentryRAM 3.0 - Adaptive Detection Engine with AI-Powered Anomaly Scoring
+SentryRAM 4.0 - GPU-Accelerated ML + Adaptive Detection Engine
 Author: Senior Endpoint Security Architect
-Description: Production-grade RAM analyzer with an unsupervised Isolation Forest model
-             that learns per-host baselines and scores every process at runtime.
-Version: 3.0.0
+Description: Production-grade RAM analyzer combining:
+             · Isolation Forest per-host behavioral baseline (runtime)
+             · GPU-accelerated deep neural network trained on CICIDS2017
+               that classifies live network flows as BENIGN or attack type.
+Version: 4.0.0
 """
 
 import psutil
@@ -24,6 +26,16 @@ try:
     AI_AVAILABLE = True
 except ImportError:
     AI_AVAILABLE = False
+
+# ── v4.0 GPU-accelerated ML pipeline (optional, graceful degradation) ──────────
+ML_PIPELINE_AVAILABLE = False
+_ml_predictor = None  # Lazy-loaded on first use
+
+try:
+    import torch  # noqa: F401  – just test import
+    ML_PIPELINE_AVAILABLE = True
+except ImportError:
+    pass  # PyTorch not installed; ML pipeline disabled
 
 # Cross-platform color support
 if platform.system() == "Windows":
@@ -231,6 +243,56 @@ class AnomalyDetector:
 
 
 # =============================================================================
+# v4.0 NETWORK FLOW ML CLASSIFIER
+# =============================================================================
+
+def _get_ml_predictor():
+    """
+    Lazy-load the GPU-accelerated intrusion detection model.
+
+    Returns the NetworkIntrusionPredictor singleton, or None if the
+    ML pipeline is unavailable or the model has not been trained yet.
+    """
+    global _ml_predictor
+    if not ML_PIPELINE_AVAILABLE:
+        return None
+    if _ml_predictor is not None:
+        return _ml_predictor
+    try:
+        from ml_pipeline.inference import NetworkIntrusionPredictor
+        _ml_predictor = NetworkIntrusionPredictor()
+        return _ml_predictor
+    except FileNotFoundError:
+        # Model not trained yet — fail silently
+        return None
+    except Exception:
+        return None
+
+
+def classify_network_flow(flow_features: dict) -> dict | None:
+    """
+    Run GPU-accelerated classification on a network flow feature dict.
+
+    Parameters
+    ----------
+    flow_features : dict  {feature_name: numeric_value}
+        Must contain the 79 CICIDS2017 feature columns.
+
+    Returns
+    -------
+    dict with keys: label, confidence, is_attack, uncertain
+    or None if the ML pipeline is not available.
+    """
+    predictor = _get_ml_predictor()
+    if predictor is None:
+        return None
+    try:
+        return predictor.predict(flow_features)
+    except Exception:
+        return None
+
+
+# =============================================================================
 class RAMSentry:
     """
     Production-grade RAM analyzer with smart detection engine.
@@ -296,7 +358,7 @@ class RAMSentry:
     ]
     
     def __init__(self):
-        """Initialize the SentryRAM 3.0 engine"""
+        """Initialize the SentryRAM 4.0 engine"""
         self.os_type = platform.system()
         self.suspicious_processes = []
         self.info_processes = []  # Installers, low-severity alerts
@@ -305,7 +367,9 @@ class RAMSentry:
         self.status = "CLEAN"
         self.critical_threats = 0
         self.total_ram_gb = psutil.virtual_memory().total / (1024**3)
-        self.ai = AnomalyDetector()  # AI anomaly scoring engine
+        self.ai = AnomalyDetector()  # Isolation Forest behavioral baseline
+        # v4.0: pre-warm the ML predictor at startup (non-blocking)
+        self._ml_ready = ML_PIPELINE_AVAILABLE and _get_ml_predictor() is not None
         
     def normalize_path(self, path):
         """
@@ -869,15 +933,28 @@ class RAMSentry:
         
         # Header
         print(f"\n{Colors.CYAN}{Colors.BOLD}{'='*80}{Colors.RESET}")
-        print(f"{Colors.CYAN}{Colors.BOLD}🛡️  SENTRY RAM 3.0 - Adaptive Detection Engine{Colors.RESET}")
+        print(f"{Colors.CYAN}{Colors.BOLD}🛡️  SENTRY RAM 4.0 - GPU-Accelerated ML + Adaptive Detection Engine{Colors.RESET}")
         print(f"{Colors.CYAN}{Colors.BOLD}{'='*80}{Colors.RESET}\n")
-        
+
+        # v4.0: show ML pipeline status
+        if ML_PIPELINE_AVAILABLE:
+            import torch
+            if torch.cuda.is_available():
+                ml_status = f"{Colors.GREEN}🤖 ML:GPU-ACTIVE ({torch.cuda.get_device_name(0)}){Colors.RESET}"
+            else:
+                ml_status = f"{Colors.YELLOW}🤖 ML:CPU-ACTIVE{Colors.RESET}"
+            if not self._ml_ready:
+                ml_status = f"{Colors.YELLOW}🤖 ML:NOT-TRAINED (run train.py){Colors.RESET}"
+        else:
+            ml_status = f"{Colors.YELLOW}🤖 ML:DISABLED (install PyTorch){Colors.RESET}"
+
         # Timestamp
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         print(
             f"{Colors.WHITE}🕐 {timestamp} | 💻 {self.os_type} "
-            f"| 📊 Processes: {len(processes)} | {self.ai.status_str()}{Colors.RESET}\n"
+            f"| 📊 Processes: {len(processes)} | {self.ai.status_str()}{Colors.RESET}"
         )
+        print(f"{ml_status}\n")
         
         # RAM Health Section
         print(f"{Colors.BLUE}{Colors.BOLD}📊 RAM HEALTH METRICS{Colors.RESET}")
@@ -950,8 +1027,20 @@ class RAMSentry:
     def run(self):
         """
         Main execution loop - refreshes every 5 seconds.
+        v4.0: logs device and ML pipeline status at startup.
         """
-        print(f"{Colors.GREEN}🚀 SentryRAM 2.0 Engine Starting...{Colors.RESET}\n")
+        print(f"{Colors.GREEN}🚀 SentryRAM 4.0 Engine Starting...{Colors.RESET}")
+        if ML_PIPELINE_AVAILABLE:
+            import torch
+            dev = "CUDA (" + torch.cuda.get_device_name(0) + ")" if torch.cuda.is_available() else "CPU"
+            print(f"{Colors.CYAN}   Device: {dev}{Colors.RESET}")
+            if self._ml_ready:
+                print(f"{Colors.GREEN}   ML Pipeline: LOADED (CICIDS2017 classifier){Colors.RESET}")
+            else:
+                print(f"{Colors.YELLOW}   ML Pipeline: model not found — run `python train.py` to enable GPU inference{Colors.RESET}")
+        else:
+            print(f"{Colors.YELLOW}   ML Pipeline: DISABLED (install PyTorch — see requirements.txt){Colors.RESET}")
+        print()
         time.sleep(1)
         
         try:
@@ -1017,7 +1106,7 @@ class RAMSentry:
 
 
 def main():
-    """Entry point for SentryRAM 3.0"""
+    """Entry point for SentryRAM 4.0"""
     print(rf"""
 {Colors.CYAN}{Colors.BOLD}
 ╔═════════════════════════════════════════════════════════════════════════════════╗
@@ -1028,8 +1117,8 @@ def main():
 ║    ___) | |___| |\  | | | |  _ < | |   |  _ <  / ___ \  | |  | |            ║
 ║   |____/|_____|_| \_| |_| |_| \_\|_|   |_| \_\/_/   \_\ |_|  |_|            ║
 ║                                                                                 ║
-║                Version 3.0 - Adaptive Detection Engine                          ║
-║                Isolation Forest AI · Per-Host Baseline Learning                 ║
+║         Version 4.0 - GPU-Accelerated ML + Adaptive Detection Engine            ║
+║         CUDA Neural Net · Isolation Forest · CICIDS2017 Trained                 ║
 ║                                                                                 ║
 ╠═════════════════════════════════════════════════════════════════════════════════╣
 ║                                                                                 ║

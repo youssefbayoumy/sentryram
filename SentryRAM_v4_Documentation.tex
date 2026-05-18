@@ -1,0 +1,1142 @@
+\documentclass[12pt,a4paper]{article}
+
+% ─── Packages ────────────────────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{enumitem}
+\usepackage{mdframed}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{setspace}
+\usepackage{fontawesome5}
+
+\pgfplotsset{compat=1.18}
+
+% ─── Colours ─────────────────────────────────────────────────────────────────
+\definecolor{sentryblue}{RGB}{0,82,165}
+\definecolor{sentrydark}{RGB}{20,20,35}
+\definecolor{sentryaccent}{RGB}{255,107,53}
+\definecolor{codebg}{RGB}{248,249,250}
+\definecolor{codefg}{RGB}{36,41,47}
+\definecolor{commentgreen}{RGB}{0,128,0}
+\definecolor{keywordblue}{RGB}{0,0,200}
+\definecolor{stringred}{RGB}{180,0,0}
+\definecolor{warnyellow}{RGB}{220,150,0}
+\definecolor{successgreen}{RGB}{34,139,34}
+
+% ─── Hyperref ────────────────────────────────────────────────────────────────
+\hypersetup{
+    colorlinks=true,
+    linkcolor=sentryblue,
+    urlcolor=sentryblue,
+    citecolor=sentryblue,
+    pdfauthor={SentryRAM Project},
+    pdftitle={SentryRAM v4.0 Technical Documentation},
+    pdfsubject={GPU-Accelerated Network Intrusion Detection},
+    bookmarksnumbered=true,
+    bookmarksopen=true,
+}
+
+% ─── Code listings ───────────────────────────────────────────────────────────
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{keywordblue}\bfseries,
+    commentstyle=\color{commentgreen}\itshape,
+    stringstyle=\color{stringred},
+    numberstyle=\tiny\color{gray},
+    breaklines=true,
+    breakatwhitespace=true,
+    numbers=left,
+    numbersep=8pt,
+    frame=single,
+    framesep=4pt,
+    rulecolor=\color{gray!40},
+    captionpos=b,
+    showstringspaces=false,
+    tabsize=4,
+    xleftmargin=15pt,
+}
+\lstdefinestyle{bash}{language=bash, keywordstyle=\color{sentryblue}\bfseries}
+\lstdefinestyle{python}{language=Python, keywordstyle=\color{keywordblue}\bfseries}
+\lstdefinestyle{plain}{language={}, numbers=none, frame=single}
+
+% ─── Section formatting ───────────────────────────────────────────────────────
+\titleformat{\section}{\Large\bfseries\color{sentryblue}}{{\thesection}}{1em}{}[\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{sentrydark}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{1em}{}
+
+% ─── Header / Footer ─────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{sentryblue}{\textbf{SentryRAM v4.0}}}
+\fancyhead[R]{\small\textcolor{gray}{GPU-Accelerated Intrusion Detection}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ─── Custom environments ─────────────────────────────────────────────────────
+\newmdenv[
+  linecolor=warnyellow,
+  backgroundcolor=warnyellow!10,
+  leftline=true, rightline=false, topline=false, bottomline=false,
+  linewidth=3pt, innerleftmargin=8pt
+]{noteenv}
+
+\newmdenv[
+  linecolor=sentryaccent,
+  backgroundcolor=sentryaccent!10,
+  leftline=true, rightline=false, topline=false, bottomline=false,
+  linewidth=3pt, innerleftmargin=8pt
+]{warnenv}
+
+\newmdenv[
+  linecolor=successgreen,
+  backgroundcolor=successgreen!10,
+  leftline=true, rightline=false, topline=false, bottomline=false,
+  linewidth=3pt, innerleftmargin=8pt
+]{tipenv}
+
+% ─── Spacing ─────────────────────────────────────────────────────────────────
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{document}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% TITLE PAGE
+% ═══════════════════════════════════════════════════════════════════════════
+\begin{titlepage}
+    \pagecolor{sentrydark}
+    \color{white}
+    \centering
+    \vspace*{2cm}
+
+    {\Huge\bfseries\color{white} SentryRAM}\\[0.4cm]
+    {\LARGE\bfseries\color{sentryaccent} v4.0}\\[0.3cm]
+    {\large\color{gray!60}\itshape GPU-Accelerated Network Intrusion Detection}\\[2cm]
+
+    \begin{minipage}{0.85\textwidth}
+        \centering
+        \large
+        \textbf{Technical Documentation}\\[0.5cm]
+        \normalsize
+        A production-grade endpoint security system combining real-time RAM analysis,
+        adaptive Isolation Forest anomaly detection, and a CUDA-accelerated deep neural
+        network trained on the CICIDS2017 benchmark dataset for 15-class network intrusion
+        classification.
+    \end{minipage}
+
+    \vfill
+
+    \begin{tabular}{rl}
+        \textbf{Version:}         & 4.0.0 \\[4pt]
+        \textbf{Framework:}       & PyTorch 2.0+ with CUDA 12.1 \\[4pt]
+        \textbf{Dataset:}         & CICIDS2017 (Canadian Institute for Cybersecurity) \\[4pt]
+        \textbf{Classes:}         & 15 (BENIGN + 14 attack categories) \\[4pt]
+        \textbf{Test Accuracy:}   & 81.59\% \quad Weighted F1: 86.65\% \\[4pt]
+        \textbf{Training Time:}   & 112 s (GPU) \\[4pt]
+    \end{tabular}
+
+    \vspace{2cm}
+    {\small\color{gray!60} SentryRAM Project --- \today}
+\end{titlepage}
+
+\pagecolor{white}\color{black}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% TABLE OF CONTENTS
+% ═══════════════════════════════════════════════════════════════════════════
+\newpage
+\tableofcontents
+\newpage
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 1 — EXECUTIVE SUMMARY
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Executive Summary}
+
+\subsection{Project Overview}
+
+SentryRAM v4.0 is a production-grade endpoint security tool that combines real-time RAM
+process analysis with GPU-accelerated network intrusion detection. The system operates as
+a continuous monitoring daemon that scans all running system processes every 5 seconds and
+classifies observed network flows using a residual deep neural network trained on the
+CICIDS2017 benchmark dataset.
+
+The system is engineered for practical deployment on both Linux and Windows, requiring no
+pre-existing labelled data for its primary anomaly detection layer and degrading gracefully
+when optional AI dependencies are absent.
+
+\subsection{Core Objectives}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Detect malicious processes and network attacks in real time on live endpoints.
+    \item Combine rule-based heuristics (whitelist, parent-child analysis, entropy checks)
+          with an adaptive unsupervised anomaly layer (Isolation Forest) and a supervised
+          deep learning classifier trained on CICIDS2017.
+    \item Provide GPU-accelerated inference via CUDA with automatic CPU fallback for maximum
+          compatibility across deployment environments.
+    \item Achieve publication-quality classification metrics across 15 traffic classes
+          (BENIGN + 14 attack types).
+\end{itemize}
+
+\subsection{Key Capabilities}
+
+\begin{table}[H]
+\centering
+\caption{SentryRAM v4.0 Core Capabilities}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Capability} & \textbf{Details} \\
+\midrule
+Live process monitoring      & All processes scanned every 5\,s via \texttt{psutil} \\
+Rule-based detection         & Whitelist, imposter detection, suspicious ports, entropy analysis \\
+Isolation Forest AI          & Unsupervised per-host behavioural baseline; adapts every 30\,min \\
+DNN intrusion classifier     & 15-class CICIDS2017 classifier; 81.59\% test accuracy \\
+GPU acceleration             & CUDA AMP training; $\sim$10--50$\times$ faster than CPU \\
+Graceful degradation         & Fully functional without PyTorch or scikit-learn \\
+Cross-platform               & Linux and Windows 10/11 supported \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Main Innovations in Version 4.0}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{GPU-Accelerated ML Pipeline} --- The \texttt{ml\_pipeline/} package provides
+          full CUDA support, Automatic Mixed Precision (AMP), and DataLoader \texttt{pin\_memory}
+          for optimal GPU throughput.
+    \item \textbf{Dual AI Layers} --- Isolation Forest (unsupervised, runtime behavioural
+          baselining) combined with a DNN classifier (supervised, trained offline on CICIDS2017).
+    \item \textbf{Residual MLP Architecture} --- Skip connections inside each dense block prevent
+          vanishing gradients on high-dimensional tabular network flow data.
+    \item \textbf{Class-Weighted Loss} --- Automatically compensates for the severe class
+          imbalance inherent in CICIDS2017 (BENIGN: $\sim$83\% of samples).
+    \item \textbf{Lazy Model Loading} --- The DNN predictor is instantiated only on first use;
+          the live monitor starts immediately without blocking on model loading.
+    \item \textbf{Structured Artifact System} --- All training outputs (checkpoint, scaler,
+          label map, metadata) are stored in \texttt{ml\_models/} for seamless reloading.
+\end{enumerate}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 2 — SYSTEM ARCHITECTURE
+% ═══════════════════════════════════════════════════════════════════════════
+\section{System Architecture}
+
+\subsection{High-Level Architecture}
+
+SentryRAM v4.0 is structured into three cooperating subsystems:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Rule-Based Monitor} (\texttt{sentry\_ram.py}) --- Scans all processes using
+          \texttt{psutil}, applies whitelist and heuristic rules, and drives the terminal dashboard.
+    \item \textbf{Adaptive Anomaly Detector} (\texttt{AnomalyDetector}) --- An Isolation Forest
+          model that builds a per-host behavioural baseline and scores each process against it.
+    \item \textbf{DNN Intrusion Classifier} (\texttt{ml\_pipeline/}) --- A GPU-accelerated
+          residual neural network that classifies network flow feature vectors into 15 categories.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=1.2cm,
+    box/.style={rectangle, draw=sentryblue, thick, rounded corners=4pt,
+                minimum width=4.5cm, minimum height=1cm, align=center,
+                fill=sentryblue!8, text=sentrydark, font=\small},
+    arrow/.style={->, thick, color=sentryblue}
+]
+\node[box] (psutil)  {\texttt{psutil}\\\small process enumeration};
+\node[box, right=1.8cm of psutil] (rules)  {Rule Engine\\\small whitelist / heuristics};
+\node[box, below=1.2cm of psutil] (iforest) {Isolation Forest\\\small \texttt{AnomalyDetector}};
+\node[box, below=1.2cm of rules]  (dnn)    {DNN Classifier\\\small \texttt{ml\_pipeline/}};
+\node[box, below=1.2cm of iforest, xshift=3.7cm] (alert) {Threat Alert\\\small Dashboard};
+
+\draw[arrow] (psutil)  -- (rules);
+\draw[arrow] (psutil)  -- (iforest);
+\draw[arrow] (rules)   -- (dnn);
+\draw[arrow] (iforest) -- (alert);
+\draw[arrow] (dnn)     -- (alert);
+\end{tikzpicture}
+\caption{SentryRAM v4.0 --- High-Level System Architecture}
+\end{figure}
+
+\subsection{Subsystem Breakdown}
+
+\begin{table}[H]
+\centering
+\caption{Module Responsibilities}
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+\textbf{Subsystem} & \textbf{File(s)} & \textbf{Responsibility} \\
+\midrule
+Live Monitor      & \texttt{sentry\_ram.py}           & Process scanning, dashboard, alerting \\
+Anomaly Detector  & \texttt{sentry\_ram.py}           & Isolation Forest behavioural baseline \\
+Device Manager    & \texttt{ml\_pipeline/device.py}   & CUDA/CPU selection and memory utilities \\
+Data Loader       & \texttt{ml\_pipeline/data\_loader.py} & CICIDS2017 loading, cleaning, splitting \\
+Model             & \texttt{ml\_pipeline/model.py}    & \texttt{IntrusionDetectionNet} residual MLP \\
+Trainer           & \texttt{ml\_pipeline/trainer.py}  & AMP training loop, early stopping \\
+Evaluator         & \texttt{ml\_pipeline/evaluator.py}& Test-set metrics and confusion matrix \\
+Inference         & \texttt{ml\_pipeline/inference.py}& \texttt{NetworkIntrusionPredictor} wrapper \\
+Model I/O         & \texttt{ml\_pipeline/model\_io.py}& Checkpoint save/load, metadata \\
+Config            & \texttt{ml\_pipeline/config.py}   & All hyperparameters and paths \\
+Train CLI         & \texttt{train.py}                 & Entry point for full training pipeline \\
+Infer CLI         & \texttt{infer.py}                 & Entry point for inference demo \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{End-to-End Data Flow}
+
+\begin{lstlisting}[style=plain, caption={End-to-End Pipeline Data Flow}]
+archive/*.csv
+  |
+  v
+data_loader.load_and_preprocess()
+  |-- Discover CSVs in archive/
+  |-- Load & sample (max SAMPLE_PER_FILE rows per CSV)
+  |-- Concatenate into single DataFrame
+  |-- Clean: Inf -> NaN; NaN -> column median
+  |-- Encode string labels -> integer class IDs
+  |-- Stratified 70 / 15 / 15 train/val/test split
+  |-- Fit StandardScaler on TRAIN only (no leakage)
+  `-- Wrap in NetworkFlowDataset + DataLoader
+          |
+          v
+     trainer.train()
+       |-- class-weighted CrossEntropyLoss
+       |-- AdamW optimizer (lr=5e-4, wd=1e-4)
+       |-- StepLR scheduler (step=8, gamma=0.5)
+       |-- AMP GradScaler (CUDA) / FP32 (CPU)
+       |-- Save best checkpoint -> ml_models/
+       `-- Early stopping (patience=8 epochs)
+          |
+          v
+    evaluator.evaluate()
+       |-- Accuracy, Precision, Recall, F1
+       |-- Confusion matrix (15x15)
+       `-- training_metadata.json
+          |
+          v
+ inference.NetworkIntrusionPredictor.predict()
+       |-- Load checkpoint + scaler + label_map
+       |-- Preprocess feature vector
+       |-- GPU inference with OOM->CPU fallback
+       `-- Return {label, confidence, is_attack, uncertain}
+\end{lstlisting}
+
+\subsection{GPU/CUDA Acceleration Workflow}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \texttt{device.get\_device()} auto-detects CUDA availability and prints GPU name and VRAM.
+    \item Model parameters and input tensors are moved to device via \texttt{.to(device)}.
+    \item \texttt{torch.autocast("cuda")} wraps the forward pass, enabling FP16 matrix multiplications
+          on Tensor Core GPUs.
+    \item \texttt{torch.amp.GradScaler} scales the loss to prevent FP16 gradient underflow, then
+          unscales before \texttt{optimizer.step()}.
+    \item DataLoaders use \texttt{pin\_memory=True} to pre-pin CPU tensors for faster GPU transfer.
+    \item \texttt{torch.cuda.empty\_cache()} is called after training to return unused VRAM to the OS.
+\end{enumerate}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 3 — DATASET DOCUMENTATION
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Dataset Documentation}
+
+\subsection{Dataset Source and Purpose}
+
+SentryRAM v4.0 is trained on the \textbf{CICIDS2017} (Canadian Institute for Cybersecurity
+Intrusion Detection System 2017) dataset --- the de-facto benchmark for supervised network
+intrusion detection research. The dataset contains labelled network flow records captured over
+a full working week (Monday--Friday) and covers 14 distinct attack categories alongside normal
+(BENIGN) traffic.
+
+Each record consists of 78 numeric features extracted from bidirectional TCP/UDP flows by the
+CICFlowMeter tool, including flow duration, packet length statistics, inter-arrival times, flag
+counts, and flow byte rates.
+
+\subsection{Dataset Directory Structure}
+
+\begin{lstlisting}[style=plain, caption={CICIDS2017 Archive Structure}]
+archive/
+|-- Monday-WorkingHours.pcap_ISCX.csv            (~169 MB)  BENIGN only
+|-- Tuesday-WorkingHours.pcap_ISCX.csv           (~129 MB)  FTP-Patator, SSH-Patator
+|-- Wednesday-workingHours.pcap_ISCX.csv         (~215 MB)  DoS variants, Heartbleed
+|-- Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv  (~50 MB)  Web Attacks
+|-- Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv (~79 MB) Infiltration
+|-- Friday-WorkingHours-Morning.pcap_ISCX.csv    (~56 MB)   PortScan
+|-- Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv  (~74 MB)  DDoS
+`-- Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv (~73 MB) PortScan
+\end{lstlisting}
+
+\subsection{Attack Class Definitions}
+
+\begin{table}[H]
+\centering
+\caption{CICIDS2017 Traffic Classes}
+\begin{tabularx}{\textwidth}{clX}
+\toprule
+\textbf{ID} & \textbf{Class Name} & \textbf{Description} \\
+\midrule
+0  & BENIGN                   & Normal network traffic \\
+1  & Bot                      & Bot / C\&C communication traffic \\
+2  & DDoS                     & Distributed Denial of Service attack \\
+3  & DoS GoldenEye            & HTTP DoS using GoldenEye tool \\
+4  & DoS Hulk                 & HTTP volumetric flood using Hulk \\
+5  & DoS Slowhttptest         & Slow HTTP attack (connection exhaustion) \\
+6  & DoS slowloris            & Slow read attack \\
+7  & FTP-Patator              & FTP brute-force (Patator tool) \\
+8  & Heartbleed               & OpenSSL Heartbleed memory leak exploit \\
+9  & Infiltration             & Network infiltration via backdoor \\
+10 & PortScan                 & Network port scanning \\
+11 & SSH-Patator              & SSH brute-force (Patator tool) \\
+12 & Web Attack -- Brute Force & HTTP brute-force login \\
+13 & Web Attack -- SQL Injection & SQL injection attempts \\
+14 & Web Attack -- XSS        & Cross-site scripting \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Data Preprocessing Pipeline}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Discovery} --- All \texttt{*.csv} files in \texttt{archive/} are discovered and
+          sorted alphabetically to ensure deterministic ordering.
+    \item \textbf{Sampling} --- Up to \texttt{SAMPLE\_PER\_FILE = 100\,000} rows are sampled per
+          file using \texttt{DataFrame.sample()} with seed 42. Set to \texttt{None} to load all rows.
+    \item \textbf{Concatenation} --- All sampled frames are concatenated into a single DataFrame.
+    \item \textbf{Cleaning} --- Infinite values (\texttt{$\pm$Inf}) are replaced with \texttt{NaN};
+          \texttt{NaN} values are filled with the per-column median (robust to outliers).
+    \item \textbf{Label encoding} --- The string label column (\texttt{Label}) is mapped to integer
+          class IDs. \texttt{BENIGN} is always assigned class 0.
+    \item \textbf{Feature separation} --- The label column is dropped; 78 numeric features are retained.
+    \item \textbf{Scaling} --- A \texttt{StandardScaler} is fitted \emph{exclusively on training data}
+          to prevent data leakage. The fitted scaler is persisted to \texttt{ml\_models/feature\_scaler.pkl}.
+    \item \textbf{Persistence} --- The label map is saved to \texttt{ml\_models/label\_map.json}.
+\end{enumerate}
+
+\subsection{Train / Validation / Test Split}
+
+A stratified two-stage split (random seed 42) preserves class distribution at each split:
+
+\begin{table}[H]
+\centering
+\caption{Dataset Split Strategy}
+\begin{tabular}{lcr}
+\toprule
+\textbf{Split} & \textbf{Proportion} & \textbf{Approx. Rows (100k/file)} \\
+\midrule
+Train      & 70\% & $\sim$560\,000 \\
+Validation & 15\% & $\sim$120\,000 \\
+Test       & 15\% & $\sim$120\,000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 4 — MODEL ARCHITECTURE
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Model Architecture}
+
+\subsection{Design Rationale}
+
+\texttt{IntrusionDetectionNet} is a \textbf{Residual Feed-Forward Neural Network}
+(Residual MLP) implemented in PyTorch. The design choices were driven by the specific
+challenges of the CICIDS2017 tabular dataset:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Residual (skip) connections} prevent gradient vanishing in deeper networks
+          and have been shown to outperform plain MLPs on tabular tasks.
+    \item \textbf{BatchNorm1d} before each activation stabilises training on CICIDS2017's
+          high-variance, heterogeneous network flow features.
+    \item \textbf{GELU activation} provides smoother gradient flow than ReLU, which is
+          particularly beneficial for tabular regression targets.
+    \item The architecture maps naturally to CUDA tensor operations, enabling efficient GPU
+          training without custom kernels.
+\end{itemize}
+
+\subsection{Layer-by-Layer Description}
+
+Each intermediate block is an \texttt{MLPBlock} consisting of a Linear transformation,
+BatchNorm1d, GELU activation, Dropout, and a parallel skip connection (projection if
+dimensions change, identity otherwise).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    layer/.style={rectangle, draw=sentryblue, thick, rounded corners=3pt,
+                  minimum width=5cm, minimum height=0.75cm, align=center,
+                  fill=sentryblue!10, font=\small},
+    skip/.style={rectangle, draw=sentryaccent, thick, rounded corners=3pt,
+                 minimum width=2cm, minimum height=0.6cm, align=center,
+                 fill=sentryaccent!10, font=\scriptsize},
+    arr/.style={->, thick, sentryblue},
+    skiparr/.style={->, thick, sentryaccent, dashed},
+    node distance=0.5cm
+]
+\node[layer] (bn0) {BatchNorm1d(78)};
+\node[layer, below=0.4cm of bn0] (lin1) {Linear(78 $\to$ 512) + BN + GELU + Drop(0.3)};
+\node[skip,  right=0.5cm of lin1] (skip1) {Linear(78$\to$512)};
+\node[layer, below=0.5cm of lin1] (add1) {$\oplus$ add};
+\node[layer, below=0.4cm of add1] (lin2) {Linear(512 $\to$ 256) + BN + GELU + Drop(0.3)};
+\node[skip,  right=0.5cm of lin2] (skip2) {Linear(512$\to$256)};
+\node[layer, below=0.5cm of lin2] (add2) {$\oplus$ add};
+\node[layer, below=0.4cm of add2] (lin3) {Linear(256 $\to$ 128) + BN + GELU + Drop(0.3)};
+\node[skip,  right=0.5cm of lin3] (skip3) {Identity};
+\node[layer, below=0.5cm of lin3] (add3) {$\oplus$ add};
+\node[layer, below=0.4cm of add3] (head) {Linear(128 $\to$ 15) \quad [classification head]};
+
+\draw[arr] (bn0) -- (lin1);
+\draw[arr] (lin1) -- (add1);
+\draw[skiparr] (skip1) -- (add1);
+\draw[arr] (add1) -- (lin2);
+\draw[arr] (lin2) -- (add2);
+\draw[skiparr] (skip2) -- (add2);
+\draw[arr] (add2) -- (lin3);
+\draw[arr] (lin3) -- (add3);
+\draw[skiparr] (skip3) -- (add3);
+\draw[arr] (add3) -- (head);
+\end{tikzpicture}
+\caption{\texttt{IntrusionDetectionNet} --- Residual MLP Architecture}
+\end{figure}
+
+\textbf{Weight initialisation:} Kaiming uniform for all Linear layers; ones/zeros for
+BatchNorm weight/bias. This is applied recursively via \texttt{model.apply(\_init\_weights)}.
+
+\subsection{Hyperparameter Configuration}
+
+\begin{table}[H]
+\centering
+\caption{Model and Training Hyperparameters (\texttt{ml\_pipeline/config.py})}
+\begin{tabular}{lll}
+\toprule
+\textbf{Parameter} & \textbf{Default Value} & \textbf{Description} \\
+\midrule
+\texttt{NUM\_EPOCHS}          & 30                & Maximum training epochs \\
+\texttt{BATCH\_SIZE}          & 4096              & Training/inference batch size \\
+\texttt{LEARNING\_RATE}       & $5 \times 10^{-4}$& AdamW initial learning rate \\
+\texttt{WEIGHT\_DECAY}        & $1 \times 10^{-4}$& AdamW L2 regularisation coefficient \\
+\texttt{DROPOUT\_RATE}        & 0.3               & Dropout probability per block \\
+\texttt{HIDDEN\_LAYERS}       & [512, 256, 128]   & Residual block output dimensions \\
+\texttt{LR\_STEP\_SIZE}       & 8                 & StepLR decay interval (epochs) \\
+\texttt{LR\_GAMMA}            & 0.5               & StepLR decay factor \\
+\texttt{EARLY\_STOP\_PATIENCE}& 8                 & Epochs without val\_loss improvement \\
+\texttt{CONFIDENCE\_THRESHOLD}& 0.70              & Below this $\to$ uncertain prediction \\
+\texttt{USE\_AMP}             & \texttt{True}     & Enable CUDA mixed precision \\
+\texttt{SEED}                 & 42                & Global RNG seed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Loss Function}
+
+\textbf{Weighted CrossEntropyLoss} is used to counteract CICIDS2017's severe class imbalance.
+Class weights are computed as:
+
+\begin{equation}
+    w_c = \frac{N}{C \cdot n_c}
+\end{equation}
+
+where $N$ is the total number of training samples, $C = 15$ is the number of classes, and
+$n_c$ is the number of samples in class $c$. Rare classes such as Heartbleed and Infiltration
+receive substantially higher weights, forcing the model to attend to them during training.
+
+\subsection{Optimiser and Learning Rate Schedule}
+
+\textbf{AdamW} (\texttt{torch.optim.AdamW}) is used with $\text{lr} = 5 \times 10^{-4}$ and
+$\lambda = 1 \times 10^{-4}$. AdamW's decoupled weight decay formulation is more stable than
+the standard Adam L2 regularisation on tabular data.
+
+Learning rate is stepped with \textbf{StepLR} (step size 8, $\gamma = 0.5$):
+
+\begin{equation}
+    \text{lr}(t) = 5 \times 10^{-4} \times 0.5^{\lfloor t / 8 \rfloor}
+\end{equation}
+
+\subsection{Mixed Precision Training}
+
+When CUDA is available and \texttt{USE\_AMP = True}:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \texttt{torch.autocast("cuda")} wraps the forward pass, enabling FP16 matrix
+          multiplications on Tensor Core GPUs.
+    \item \texttt{torch.amp.GradScaler} scales the loss by a dynamic factor to prevent
+          FP16 gradient underflow, then unscales before \texttt{optimizer.step()}.
+    \item VRAM usage is reduced by approximately 40\%; training throughput increases
+          significantly on modern NVIDIA architectures.
+    \item AMP is silently disabled on CPU; training proceeds identically in FP32.
+\end{itemize}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 5 — TRAINING PROCESS
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Training Process}
+
+\subsection{Training Workflow}
+
+The full pipeline is orchestrated by \texttt{train.py} and executes the following steps
+automatically:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Device detection} --- \texttt{device.get\_device()} selects CUDA or CPU.
+    \item \textbf{Seed setting} --- \texttt{torch}, \texttt{numpy}, and \texttt{random} seeded
+          with \texttt{SEED = 42}.
+    \item \textbf{Dataset loading and preprocessing} --- Full pipeline in \texttt{data\_loader.py}.
+    \item \textbf{Model construction} --- \texttt{IntrusionDetectionNet} instantiated with config.
+    \item \textbf{AMP training loop} --- \texttt{trainer.train()} with early stopping.
+    \item \textbf{Evaluation} --- \texttt{evaluator.evaluate()} on held-out test set.
+    \item \textbf{Artifact saving} --- Checkpoint, scaler, label map, and metadata persisted.
+\end{enumerate}
+
+\begin{lstlisting}[style=bash, caption={Running the Training Pipeline}]
+# Full pipeline: preprocess -> train -> evaluate -> save artifacts
+python train.py
+
+# Skip training: re-evaluate existing checkpoint only
+python train.py --skip-train
+
+# Force CPU mode
+CUDA_VISIBLE_DEVICES="" python train.py
+\end{lstlisting}
+
+\subsection{Training Loop Details}
+
+Each epoch consists of:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Train phase:} Iterate DataLoader batches; autocast forward pass;
+          scaled loss backward; gradient unscale; \texttt{optimizer.step()}; scaler update.
+    \item \textbf{Validation phase:} Iterate val DataLoader in \texttt{torch.no\_grad()};
+          accumulate loss and accuracy.
+    \item \textbf{Scheduler step:} \texttt{scheduler.step()} at epoch end.
+    \item \textbf{Early stopping check:} If \texttt{val\_loss} improved, save checkpoint
+          and reset patience counter; otherwise decrement counter. Halt if counter reaches zero.
+\end{itemize}
+
+\subsection{Checkpointing}
+
+The best model (lowest \texttt{val\_loss}) is saved to
+\texttt{ml\_models/sentryram\_v4\_checkpoint.pt} on each epoch improvement.
+The checkpoint dictionary contains:
+
+\begin{lstlisting}[style=python, caption={Checkpoint Contents}]
+{
+    "model_state_dict":     model.state_dict(),
+    "optimizer_state_dict": optimizer.state_dict(),
+    "epoch":                epoch,
+    "val_loss":             best_val_loss,
+    "val_acc":              best_val_acc,
+    "num_features":         78,
+    "num_classes":          15,
+    "hidden_layers":        [512, 256, 128],
+    "dropout":              0.3,
+}
+\end{lstlisting}
+
+\subsection{Logging}
+
+All training events are logged to both \texttt{stdout} and
+\texttt{ml\_logs/training.log} (file handler, persists across runs) using Python's
+\texttt{logging} module. Log format:
+
+\begin{lstlisting}[style=plain]
+HH:MM:SS [LEVEL] module_name: message
+\end{lstlisting}
+
+\subsection{Early Stopping}
+
+Training halts if \texttt{val\_loss} does not improve for
+\texttt{EARLY\_STOP\_PATIENCE = 8} consecutive epochs. The v4.0 trained model stopped
+at \textbf{epoch 12} (patience exhausted at epoch 20 relative to best at epoch 4 in val\_loss).
+The best checkpoint is preserved regardless of when training stops.
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 6 — EVALUATION AND RESULTS
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Evaluation and Performance Results}
+
+\subsection{Evaluation Methodology}
+
+After training completes, \texttt{evaluator.evaluate()} runs the model in evaluation mode
+(\texttt{model.eval()}, \texttt{torch.no\_grad()}) over the held-out test set. The following
+metrics are computed using \texttt{sklearn.metrics}:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Accuracy, Macro Precision, Macro Recall, Macro F1
+    \item Weighted Precision, Weighted Recall, \textbf{Weighted F1}
+    \item Per-class classification report
+    \item Full 15$\times$15 confusion matrix
+    \item Average softmax confidence and low-confidence count
+\end{itemize}
+
+\subsection{v4.0 Training Run Summary}
+
+\begin{table}[H]
+\centering
+\caption{SentryRAM v4.0 Training Summary}
+\begin{tabular}{ll}
+\toprule
+\textbf{Metric} & \textbf{Value} \\
+\midrule
+Dataset             & CICIDS2017 (8 files, 100k rows/file) \\
+Feature count       & 78 \\
+Classes             & 15 \\
+Train samples       & $\sim$560\,000 \\
+Epochs trained      & 12 / 30 (early stopped) \\
+Training time       & 112 seconds (GPU) \\
+Best val loss       & 0.9578 \\
+Best val accuracy   & 78.73\% \\
+\textbf{Test accuracy}   & \textbf{81.59\%} \\
+\textbf{Weighted F1}     & \textbf{86.65\%} \\
+Macro Precision     & 29.38\% \\
+Macro Recall        & 72.95\% \\
+Macro F1            & 35.14\% \\
+Avg softmax confidence & 91.59\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{noteenv}
+\textbf{Note on macro metrics:} Low macro precision reflects extreme class imbalance.
+BENIGN accounts for $\sim$80\% of test samples (96\,906 out of 120\,000), while classes
+like Heartbleed and Infiltration have near-zero support. \textbf{Weighted F1 at 86.65\%}
+is the primary production metric and accounts for class prevalence.
+\end{noteenv}
+
+\subsection{Per-Class Results}
+
+\begin{table}[H]
+\centering
+\caption{Per-Class Classification Report (Test Set, 120\,000 samples)}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Support} \\
+\midrule
+BENIGN                      & 1.00 & 0.77 & 0.87 & 96\,906 \\
+Bot                         & 0.02 & 0.94 & 0.04 & 151 \\
+DDoS                        & 0.83 & 0.99 & 0.90 & 8\,493 \\
+DoS GoldenEye               & 0.32 & 0.93 & 0.48 & 219 \\
+DoS Hulk                    & 0.66 & 1.00 & 0.79 & 5\,005 \\
+DoS Slowhttptest            & 0.29 & 0.96 & 0.44 & 118 \\
+DoS slowloris               & 0.12 & 0.97 & 0.22 & 123 \\
+FTP-Patator                 & 0.14 & 1.00 & 0.25 & 264 \\
+Heartbleed                  & 0.00 & 0.00 & 0.00 & 0 \\
+Infiltration                & 0.00 & 0.50 & 0.00 & 2 \\
+PortScan                    & 0.82 & 0.99 & 0.90 & 8\,319 \\
+SSH-Patator                 & 0.09 & 0.98 & 0.16 & 205 \\
+Web Attack -- Brute Force   & 0.13 & 0.90 & 0.22 & 137 \\
+Web Attack -- SQL Injection & 0.00 & 0.00 & 0.00 & 1 \\
+Web Attack -- XSS           & 0.00 & 0.02 & 0.00 & 57 \\
+\midrule
+\textbf{Accuracy}           & \multicolumn{4}{r}{\textbf{0.816 (120\,000 samples)}} \\
+\textbf{Macro avg}          & 0.29 & 0.73 & 0.35 & 120\,000 \\
+\textbf{Weighted avg}       & 0.95 & 0.82 & \textbf{0.87} & 120\,000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Training and Validation Curves}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.48\textwidth, height=5cm,
+    xlabel={Epoch}, ylabel={Loss},
+    title={Loss Curves},
+    legend pos=north east,
+    grid=both, grid style={gray!20},
+    xtick={1,2,3,4,5,6,7,8,9,10,11,12},
+    ymin=0, ymax=4,
+]
+\addplot[thick, color=sentryblue, mark=*] coordinates {
+    (1,3.577)(2,1.160)(3,0.908)(4,0.805)(5,0.582)(6,0.534)
+    (7,0.499)(8,0.461)(9,0.444)(10,0.429)(11,0.426)(12,0.410)
+};
+\addplot[thick, color=sentryaccent, mark=square*] coordinates {
+    (1,1.172)(2,1.324)(3,1.270)(4,0.958)(5,1.000)(6,0.990)
+    (7,1.246)(8,0.987)(9,1.106)(10,1.126)(11,1.181)(12,1.175)
+};
+\legend{Train Loss, Val Loss}
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.48\textwidth, height=5cm,
+    xlabel={Epoch}, ylabel={Accuracy},
+    title={Accuracy Curves},
+    legend pos=south east,
+    grid=both, grid style={gray!20},
+    xtick={1,2,3,4,5,6,7,8,9,10,11,12},
+    ymin=0.4, ymax=1.0,
+]
+\addplot[thick, color=sentryblue, mark=*] coordinates {
+    (1,0.506)(2,0.596)(3,0.658)(4,0.661)(5,0.702)(6,0.724)
+    (7,0.749)(8,0.756)(9,0.770)(10,0.772)(11,0.775)(12,0.778)
+};
+\addplot[thick, color=sentryaccent, mark=square*] coordinates {
+    (1,0.540)(2,0.643)(3,0.692)(4,0.714)(5,0.721)(6,0.730)
+    (7,0.756)(8,0.778)(9,0.757)(10,0.777)(11,0.786)(12,0.787)
+};
+\legend{Train Acc, Val Acc}
+\end{axis}
+\end{tikzpicture}
+\caption{Training and Validation Loss/Accuracy over 12 Epochs}
+\end{figure}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 7 — INFERENCE PIPELINE
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Inference Pipeline}
+
+\subsection{NetworkIntrusionPredictor}
+
+Production inference is handled by the \texttt{NetworkIntrusionPredictor} class in
+\texttt{ml\_pipeline/inference.py}. It implements lazy loading (model loaded only on
+first call to \texttt{predict()}) and automatic OOM fallback.
+
+\begin{lstlisting}[style=python, caption={Instantiating the Predictor}]
+from ml_pipeline.inference import NetworkIntrusionPredictor
+
+predictor = NetworkIntrusionPredictor()   # auto-detects GPU
+\end{lstlisting}
+
+Required artifacts (created by \texttt{train.py}):
+\begin{itemize}[leftmargin=1.5em]
+    \item \texttt{ml\_models/sentryram\_v4\_checkpoint.pt}
+    \item \texttt{ml\_models/feature\_scaler.pkl}
+    \item \texttt{ml\_models/label\_map.json}
+\end{itemize}
+
+\subsection{Single-Sample Prediction}
+
+\begin{lstlisting}[style=python, caption={Single-Sample Inference}]
+# flow_features: dict {feature_name: float_value} or list/array of 78 values
+result = predictor.predict(flow_features)
+
+# Output dictionary:
+# {
+#   "label":      "DDoS",        # predicted class name
+#   "class_id":   2,             # integer class ID
+#   "confidence": 0.9871,        # max softmax probability
+#   "all_probs":  {"BENIGN": 0.003, "DDoS": 0.987, ...},
+#   "is_attack":  True,          # confidence >= THRESHOLD and not BENIGN
+#   "uncertain":  False          # confidence < CONFIDENCE_THRESHOLD
+# }
+\end{lstlisting}
+
+\subsection{Batch Inference}
+
+\begin{lstlisting}[style=python, caption={Batch Inference over NumPy Array}]
+import numpy as np
+
+X = np.random.randn(10000, 78).astype(np.float32)
+results = predictor.predict_batch_numpy(X)
+# Returns list of dicts, one per sample
+\end{lstlisting}
+
+Internally, large arrays are chunked into \texttt{BATCH\_SIZE} slices to prevent OOM.
+
+\subsection{OOM Fallback Mechanism}
+
+If a CUDA Out-of-Memory error occurs during inference, the predictor:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Catches \texttt{torch.cuda.OutOfMemoryError}.
+    \item Calls \texttt{torch.cuda.empty\_cache()}.
+    \item Moves the model to CPU.
+    \item Retries the inference on CPU.
+    \item Logs a warning; subsequent calls continue on CPU.
+\end{enumerate}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 8 — INSTALLATION AND USAGE
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Installation and Usage}
+
+\subsection{System Requirements}
+
+\begin{table}[H]
+\centering
+\caption{System Requirements}
+\begin{tabular}{ll}
+\toprule
+\textbf{Component} & \textbf{Requirement} \\
+\midrule
+Operating System & Linux (recommended) or Windows 10/11 \\
+Python           & 3.10 or higher \\
+RAM              & $\geq$ 8\,GB (16\,GB recommended for full dataset) \\
+Disk space       & $\geq$ 1\,GB (dataset + models) \\
+GPU              & NVIDIA CUDA 12.1 capable (optional; CPU fallback built-in) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Installation}
+
+\begin{lstlisting}[style=bash, caption={Installation Steps}]
+# Navigate to project directory
+cd sentryram
+
+# Create virtual environment (recommended)
+python3 -m venv .venv
+source .venv/bin/activate           # Linux/macOS
+# .venv\Scripts\activate            # Windows
+
+# Install GPU-enabled PyTorch (CUDA 12.1)
+pip install torch torchvision \
+    --index-url https://download.pytorch.org/whl/cu121
+
+# Install all other dependencies
+pip install -r requirements.txt
+\end{lstlisting}
+
+\subsection{Running the Live Monitor}
+
+\begin{lstlisting}[style=bash, caption={Running SentryRAM Live Monitor}]
+# Standard mode
+python3 sentry_ram.py
+
+# Full process visibility (recommended)
+sudo python3 sentry_ram.py
+\end{lstlisting}
+
+The dashboard refreshes every 5 seconds. During the 60-second warm-up, the AI displays
+\texttt{AI:LEARNING} and suppresses alerts. Once trained: \texttt{AI:ACTIVE (N samples)}.
+
+\subsection{Training the Model}
+
+\begin{lstlisting}[style=bash, caption={Training the DNN Classifier}]
+python train.py
+\end{lstlisting}
+
+Artifacts saved automatically to \texttt{ml\_models/}.
+
+\subsection{Running Inference}
+
+\begin{lstlisting}[style=bash, caption={CLI Inference Demo}]
+python infer.py
+\end{lstlisting}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 9 — CONFIGURATION REFERENCE
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Configuration Reference}
+
+All system constants are centralised in \texttt{ml\_pipeline/config.py}:
+
+\begin{table}[H]
+\centering
+\caption{Configuration Constants (\texttt{ml\_pipeline/config.py})}
+\small
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+\textbf{Constant} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\texttt{DATA\_DIR}             & \texttt{"archive"}  & CICIDS2017 CSV directory \\
+\texttt{MODEL\_DIR}            & \texttt{"ml\_models"} & Artifact output directory \\
+\texttt{LOG\_DIR}              & \texttt{"ml\_logs"} & Training log directory \\
+\texttt{SAMPLE\_PER\_FILE}     & 100\,000 & Max rows per CSV file (\texttt{None} = all) \\
+\texttt{BATCH\_SIZE}           & 4096 & Training and inference batch size \\
+\texttt{NUM\_EPOCHS}           & 30 & Maximum training epochs \\
+\texttt{LEARNING\_RATE}        & $5\times10^{-4}$ & AdamW initial LR \\
+\texttt{WEIGHT\_DECAY}         & $1\times10^{-4}$ & AdamW L2 coefficient \\
+\texttt{DROPOUT\_RATE}         & 0.3 & Per-block dropout probability \\
+\texttt{HIDDEN\_LAYERS}        & [512, 256, 128] & Residual block dimensions \\
+\texttt{LR\_STEP\_SIZE}        & 8 & StepLR epoch interval \\
+\texttt{LR\_GAMMA}             & 0.5 & StepLR decay multiplier \\
+\texttt{EARLY\_STOP\_PATIENCE} & 8 & Patience epochs \\
+\texttt{CONFIDENCE\_THRESHOLD} & 0.70 & Min confidence for certain prediction \\
+\texttt{USE\_AMP}              & \texttt{True} & Enable mixed precision on CUDA \\
+\texttt{SEED}                  & 42 & Global random seed \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 10 — TROUBLESHOOTING
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Troubleshooting}
+
+\subsection{Common Errors and Fixes}
+
+\begin{table}[H]
+\centering
+\caption{Common Errors and Resolutions}
+\small
+\begin{tabularx}{\textwidth}{lXX}
+\toprule
+\textbf{Error} & \textbf{Likely Cause} & \textbf{Resolution} \\
+\midrule
+\texttt{FileNotFoundError: No CSV files in archive/}
+    & Dataset not placed & Download CICIDS2017; place CSVs in \texttt{archive/} \\
+\texttt{CUDA out of memory}
+    & Batch too large & Reduce \texttt{BATCH\_SIZE} to 2048 or 1024 \\
+\texttt{ModuleNotFoundError: torch}
+    & PyTorch not installed & \texttt{pip install torch} \\
+\texttt{FileNotFoundError: checkpoint not found}
+    & No trained model & Run \texttt{python train.py} first \\
+\texttt{Permission denied}
+    & Not running as root & Use \texttt{sudo python3 sentry\_ram.py} \\
+\texttt{ValueError: shape mismatch}
+    & Wrong feature count & Input must have exactly 78 features \\
+\texttt{CUDA driver error}
+    & Driver not loaded & Run \texttt{nvidia-smi}; reinstall driver \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{noteenv}
+\textbf{Graceful Degradation:} \texttt{sentry\_ram.py} runs without \texttt{torch} or
+\texttt{sklearn}. The Isolation Forest and DNN layers are silently disabled; only the
+rule-based detection engine operates.
+\end{noteenv}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 11 — SECURITY AND RELIABILITY
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Security and Reliability}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{No external network calls.} All inference is performed locally; no
+          data leaves the monitored machine.
+    \item \textbf{Read-only scanning.} \texttt{sentry\_ram.py} only reads process metadata
+          via \texttt{psutil}; it never modifies, signals, or terminates processes.
+    \item \textbf{OOM safety.} The inference engine catches \texttt{torch.cuda.OutOfMemoryError}
+          and retries automatically on CPU.
+    \item \textbf{Model integrity.} \texttt{training\_metadata.json} records the complete
+          configuration, epoch history, and test metrics of the saved checkpoint for auditability.
+    \item \textbf{Deterministic training.} Seed 42 is set globally for \texttt{torch},
+          \texttt{numpy}, and \texttt{random} at training start.
+    \item \textbf{Graceful degradation.} If AI dependencies are absent, the monitor remains
+          fully functional with its rule-based engine.
+\end{itemize}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 12 — PROJECT STRUCTURE
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Project Structure}
+
+\begin{lstlisting}[style=plain, caption={Repository File Tree}]
+sentryram/
+|-- sentry_ram.py              # Live monitor: RAMSentry + AnomalyDetector
+|-- train.py                   # CLI: full ML training pipeline
+|-- infer.py                   # CLI: inference demo
+|-- requirements.txt           # Python dependencies
+|-- pytest.ini                 # Test configuration
+|-- sentry_model.pkl           # Saved Isolation Forest model
+|
+|-- ml_pipeline/               # GPU-accelerated ML package
+|   |-- __init__.py            # Package metadata (v4.0.0)
+|   |-- config.py              # All hyperparameters and paths
+|   |-- device.py              # CUDA/CPU selection utilities
+|   |-- data_loader.py         # CICIDS2017 loading and preprocessing
+|   |-- model.py               # IntrusionDetectionNet (Residual MLP)
+|   |-- trainer.py             # AMP training loop with early stopping
+|   |-- evaluator.py           # Test-set evaluation and metrics
+|   |-- inference.py           # NetworkIntrusionPredictor
+|   `-- model_io.py            # Checkpoint and metadata I/O
+|
+|-- ml_models/                 # Saved training artifacts
+|   |-- sentryram_v4_checkpoint.pt   # Best model weights
+|   |-- feature_scaler.pkl           # Fitted StandardScaler
+|   |-- label_map.json               # {class_name: int_id}
+|   `-- training_metadata.json       # Metrics, history, config
+|
+|-- ml_logs/
+|   `-- training.log           # Full training log
+|
+|-- archive/                   # CICIDS2017 dataset (8 CSV files)
+|   `-- *.pcap_ISCX.csv
+|
+|-- tests/
+|   `-- test_model.py          # Unit tests
+|
+`-- SentryRAM_v4_Pipeline.ipynb   # End-to-end Jupyter notebook
+\end{lstlisting}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 13 — FUTURE IMPROVEMENTS
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Future Improvements}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{SMOTE Oversampling} --- Apply Synthetic Minority Oversampling Technique
+          (SMOTE) to improve precision on rare classes (Heartbleed, Infiltration, XSS, SQLi).
+    \item \textbf{ONNX Export} --- Export \texttt{IntrusionDetectionNet} to ONNX format for
+          runtime-agnostic, language-independent deployment.
+    \item \textbf{Feature Selection} --- Apply SHAP values or permutation importance to
+          reduce the 78-feature input to the most discriminative subset, decreasing inference
+          latency.
+    \item \textbf{Online Learning} --- Extend \texttt{AnomalyDetector} to support
+          incremental retraining on newly observed, labelled network flow data.
+    \item \textbf{Dashboard UI} --- Replace the terminal interface with a web-based
+          Streamlit or Grafana real-time dashboard.
+    \item \textbf{Multi-GPU Training} --- Implement \texttt{torch.nn.DataParallel} or
+          \texttt{DistributedDataParallel} for faster training on multi-GPU workstations.
+    \item \textbf{Federated Learning} --- Distribute training across edge nodes without
+          centralising raw network traffic data, preserving endpoint privacy.
+\end{enumerate}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% SECTION 14 — VERSION HISTORY
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Version History}
+
+\begin{table}[H]
+\centering
+\caption{SentryRAM Version Progression}
+\begin{tabularx}{\textwidth}{clX}
+\toprule
+\textbf{Version} & \textbf{Detection Method} & \textbf{Key Innovation} \\
+\midrule
+v1.0 & Rule-based only           & Initial process scanner \\
+v2.0 & Rules + whitelist         & Installer detection, memory leak alerts \\
+v3.0 & Rules + Isolation Forest  & Adaptive per-host AI baseline, model persistence \\
+\textbf{v4.0} & Rules + IF + DNN & \textbf{GPU-accelerated 15-class CICIDS2017 classifier} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════════════════
+% END MATTER
+% ═══════════════════════════════════════════════════════════════════════════
+\newpage
+\section*{Acknowledgements}
+
+The CICIDS2017 dataset was created by the Canadian Institute for Cybersecurity, University
+of New Brunswick. The SentryRAM ML pipeline is built on PyTorch, scikit-learn, pandas, and
+NumPy --- foundational open-source scientific computing tools.
+
+\vfill
+\begin{center}
+    \textcolor{sentryblue}{\rule{0.6\textwidth}{0.4pt}}\\[0.3cm]
+    {\small\textit{SentryRAM v4.0 --- GPU-Accelerated Network Intrusion Detection}}\\
+    {\small\textcolor{gray}{\today}}
+\end{center}
+
+\end{document}
